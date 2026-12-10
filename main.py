@@ -143,6 +143,43 @@ def SJF(array, preemptivo):
         tempo_medio_espera += processo.tempo_espera
     print(f"Tempo médio de espera: {(tempo_medio_espera / quantidade_processos):.1f}")
 
+# IA Gemini revisou
+def prioridade(array, preemptivo):
+    processos = copy.deepcopy(array)
+    nao_atendidos = list(processos)
+    tempo = 1
+    processo_atual = None
+
+    while len(nao_atendidos) > 0 and tempo <= MAXIMO_TEMPO_EXECUCAO:
+        processos_disponiveis = [processo for processo in nao_atendidos if processo.tempo_chegada <= tempo]
+
+        if not processos_disponiveis:
+            tempo += 1
+            continue
+
+        if preemptivo or processo_atual is None or processo_atual.tempo_restante == 0: # mesmo trecho que foi gerado, só arrumei a verificação pra prioridade
+            processo_atual = None
+            for processo in processos_disponiveis:
+                if processo_atual is None or processo.prioridade < processo_atual.prioridade:
+                    processo_atual = processo
+        print(f"tempo[{tempo}]: processo[{processo_atual.numero}] restante={processo_atual.tempo_restante}")
+        processo_atual.tempo_restante -= 1
+
+        for processo_pendente in processos_disponiveis:
+            if processo_pendente != processo_atual:
+                processo_pendente.tempo_espera += 1
+        if processo_atual.tempo_restante == 0:
+            nao_atendidos.remove(processo_atual)
+            processo_atual = None
+
+        tempo += 1
+    tempo_medio_espera = 0
+    quantidade_processos = len(processos)
+    for processo in processos:
+        print(f"Processo[{processo.numero}]: tempo_espera={processo.tempo_espera}")
+        tempo_medio_espera += processo.tempo_espera
+    print(f"Tempo médio de espera: {(tempo_medio_espera / quantidade_processos):.1f}")
+
 def alimentar_processos():
     qtd_processos = definir_quantidade_processos()
     lista_processos = []

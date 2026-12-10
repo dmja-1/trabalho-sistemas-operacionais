@@ -111,13 +111,9 @@ def alimentar_processos():
         print()
         try:
             entrada = int(input())
-            if entrada > 2 or entrada < 1:
-                print("Digite uma das opções válidas. Tentando novamente...")
-                print()
-            else:
-                break
+            break
         except ValueError:
-            print("Digite um valor válido")
+            print("Digite um valor válido. Tentando novamente...")
     match entrada:
         case 1:
             for num in range(qtd_processos):
@@ -127,8 +123,64 @@ def alimentar_processos():
             for num in range(qtd_processos):
                 processo = Processo.criar_random(num)
                 lista_processos.append(processo)
+        case _:
+            print("Digite uma opção válida. Tentando novamente...")
     return lista_processos
 
 lista = alimentar_processos()
 FCFS(lista)
 
+def main():
+    lista = alimentar_processos()
+
+    while True:
+        print()
+        print("===== PROGRAMA =====")
+        print("(1) - FCFS")
+        print("(2) - SJF Preemptivo")
+        print("(3) - SJF Nao Preemptivo")
+        print("(4) - Prioridade Preemptivo")
+        print("(5) - Prioridade Nao Preemptivo")
+        print("(6) - Round_Robin")
+        print("(7) - Imprime lista de processos")
+        print("(8) - Popular processos novamente")
+        print("(9) - Sair")
+        print()
+        while True:
+            try:
+                escolha = int(input("Selecione a opção desejada: "))
+                print()
+                break
+            except ValueError:
+                print("Digite um valor inteiro válido. Tentando novamente...")
+                print()
+        match escolha:
+            case 1:
+                FCFS(lista)
+            case 2:
+                #TODO
+                pass
+            case 3:
+                #TODO
+                pass
+            case 4:
+                #TODO
+                pass
+            case 5:
+                #TODO
+                pass
+            case 6:
+                #TODO
+                pass
+            case 7:
+                #TODO
+                pass
+            case 8:
+                #TODO
+                pass
+            case 9:
+                print("Saíndo do sistema...")
+                break
+            case _:
+                print("Digite uma opção válida. Tentando novamente...")
+                print()

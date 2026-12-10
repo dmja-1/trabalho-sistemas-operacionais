@@ -77,29 +77,35 @@ class Processo:
     def criar_random(cls, i):
         numero = i
         tempo_execucao = random.randint(1, 20)
-        tempo_chegada = random.randint(0, 20)
+        tempo_chegada = random.randint(1, 20)
         prioridade = random.randint(0, 20)
         return cls(numero, tempo_execucao, tempo_chegada, prioridade)
 
+# IA Gemini me ajudou a revisar e adicionar o sistema de chegadas para o FCFS, pois eu assumia que todos chegavam em 1
 def FCFS(array):
-    processos = copy.deepcopy(array)
+    processos = sorted(copy.deepcopy(array), key=lambda processo: processo.tempo_chegada)
     nao_atendidos = list(processos)
     tempo = 1
-    while tempo <= MAXIMO_TEMPO_EXECUCAO:
+
+    while tempo <= MAXIMO_TEMPO_EXECUCAO and len(nao_atendidos) > 0:
         for processo in processos:
+            while tempo < processo.tempo_chegada and tempo <= MAXIMO_TEMPO_EXECUCAO:
+                print(f"tempo[{tempo}]: Nenhum processo em execução no momento")
+                tempo += 1
             if tempo > MAXIMO_TEMPO_EXECUCAO:
                 break
             nao_atendidos.remove(processo)
+
             while processo.tempo_restante > 0 and tempo <= MAXIMO_TEMPO_EXECUCAO: 
                 print(f"tempo[{tempo}]: processo[{processo.numero}] restante={processo.tempo_restante}")
                 for processo_pendente in nao_atendidos:
-                    processo_pendente.tempo_espera += 1
+                    if processo_pendente.tempo_chegada <= tempo:
+                        processo_pendente.tempo_espera += 1
                 tempo += 1
                 processo.tempo_restante -= 1
-        tempo_medio_espera = 0
-        quantidade_processos = 0
-        if len(nao_atendidos) == 0:
-            break
+
+    tempo_medio_espera = 0
+    quantidade_processos = 0
     for processo in processos:
         print(f"Processo[{processo.numero}]: tempo_espera={processo.tempo_espera}")
         tempo_medio_espera += processo.tempo_espera
@@ -117,6 +123,7 @@ def SJF(array, preemptivo):
         processos_disponiveis = [processo for processo in nao_atendidos if processo.tempo_chegada <= tempo] # gerada
 
         if not processos_disponiveis:
+            print(f"tempo[{tempo}]: Nenhum processo em execução no momento")
             tempo += 1
             continue
 
@@ -154,6 +161,7 @@ def prioridade(array, preemptivo):
         processos_disponiveis = [processo for processo in nao_atendidos if processo.tempo_chegada <= tempo]
 
         if not processos_disponiveis:
+            print(f"tempo[{tempo}]: Nenhum processo em execução no momento")
             tempo += 1
             continue
 
@@ -180,6 +188,50 @@ def prioridade(array, preemptivo):
         tempo_medio_espera += processo.tempo_espera
     print(f"Tempo médio de espera: {(tempo_medio_espera / quantidade_processos):.1f}")
 
+# IA Gemini revisou e me ajudou na lógica
+def round_robin(array, quantum):
+    processos = copy.deepcopy(array)
+    nao_atendidos = list(processos)
+    tempo = 1
+    processo_atual = None
+    fila = []
+    contador = 0
+
+    while len(nao_atendidos) > 0 and tempo <= MAXIMO_TEMPO_EXECUCAO:
+        for processo in nao_atendidos:
+            if processo.tempo_chegada == tempo:
+                fila.append(processo)
+        if processo_atual is None and not fila:
+            print(f"tempo[{tempo}]: Nenhum processo em execução no momento")
+            tempo += 1
+            continue
+        if processo_atual is None:
+            processo_atual = fila.pop(0)
+            contador = 0
+        print(f"tempo[{tempo}]: processo[{processo_atual.numero}] restante={processo_atual.tempo_restante}")
+        processo_atual.tempo_restante -= 1
+        contador += 1
+
+        for processo_pendente in fila:
+            processo_pendente.tempo_espera += 1
+
+        if processo_atual.tempo_restante == 0:
+            nao_atendidos.remove(processo_atual)
+            processo_atual = None
+            contador = 0
+        elif contador == quantum:
+            fila.append(processo_atual)
+            processo_atual = None
+            contador = 0
+
+        tempo +=1
+    tempo_medio_espera = 0
+    quantidade_processos = len(processos)
+    for processo in processos:
+        print(f"Processo[{processo.numero}]: tempo_espera={processo.tempo_espera}")
+        tempo_medio_espera += processo.tempo_espera
+    print(f"Tempo médio de espera: {(tempo_medio_espera / quantidade_processos):.1f}")
+        
 def alimentar_processos():
     qtd_processos = definir_quantidade_processos()
     lista_processos = []
@@ -191,22 +243,24 @@ def alimentar_processos():
         print()
         try:
             entrada = int(input())
-            break
         except ValueError:
             print("Digite um valor válido. Tentando novamente...")
             print()
-    match entrada:
-        case 1:
-            for num in range(qtd_processos):
-                processo = Processo.criar_manual(num)
-                lista_processos.append(processo)
-        case 2:
-            for num in range(qtd_processos):
-                processo = Processo.criar_random(num)
-                lista_processos.append(processo)
-        case _:
-            print("Digite uma opção válida. Tentando novamente...")
-            print()
+            continue
+        match entrada:
+            case 1:
+                for num in range(qtd_processos):
+                    processo = Processo.criar_manual(num)
+                    lista_processos.append(processo)
+                break
+            case 2:
+                for num in range(qtd_processos):
+                    processo = Processo.criar_random(num)
+                    lista_processos.append(processo)
+                break
+            case _:
+                print("Digite uma opção válida. Tentando novamente...")
+                print()
     return lista_processos
 
 def main():
@@ -217,12 +271,12 @@ def main():
         print("===== PROGRAMA =====")
         print("(1) - FCFS")
         print("(2) - SJF Preemptivo")
-        print("(3) - SJF Nao Preemptivo")
+        print("(3) - SJF Não-Preemptivo")
         print("(4) - Prioridade Preemptivo")
-        print("(5) - Prioridade Nao Preemptivo")
-        print("(6) - Round_Robin")
+        print("(5) - Prioridade Não-Preemptivo")
+        print("(6) - Round-Robin")
         print("(7) - Imprime lista de processos")
-        print("(8) - Popular processos novamente")
+        print("(8) - Popular processos")
         print("(9) - Sair")
         print()
         while True:
@@ -241,17 +295,25 @@ def main():
             case 3:
                 SJF(lista, False)
             case 4:
-                #TODO
-                pass
+                prioridade(lista, True)
             case 5:
-                #TODO
-                pass
+                prioridade(lista, False)
             case 6:
-                #TODO
-                pass
+                while True:
+                    try:
+                        quantum = int(input("Digite um número inteiro igual ou maior que 1 para ser o Quantum no Round-Robin: "))
+                        if quantum < 1:
+                            print("Digite um valor válido. Tentando novamente...")
+                            print()
+                        else:
+                            break
+                    except ValueError:
+                        print("Digite um número inteiro. Tentando novamente...")
+                        print()
+                round_robin(lista, quantum)
             case 7:
-                #TODO
-                pass
+                for processo in lista:
+                    print(f"Processo[{processo.numero}]: tempo_execucao={processo.tempo_execucao} tempo_chegada={processo.tempo_chegada} prioridade={processo.prioridade}")
             case 8:
                 lista = alimentar_processos()
             case 9:

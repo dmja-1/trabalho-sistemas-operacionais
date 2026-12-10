@@ -10,7 +10,7 @@ def definir_quantidade_processos():
     while True:
         try:
             quantidade = int(input("Digite a quantidade de processos (maior que 1): "))
-            if quantidade < 1:
+            if quantidade < 2:
                 print("Você deve digitar um número inteiro maior que 1. Tentando novamente...")
                 print()
             else:

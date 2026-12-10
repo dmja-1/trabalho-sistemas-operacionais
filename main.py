@@ -127,9 +127,6 @@ def alimentar_processos():
             print("Digite uma opção válida. Tentando novamente...")
     return lista_processos
 
-lista = alimentar_processos()
-FCFS(lista)
-
 def main():
     lista = alimentar_processos()
 
@@ -184,3 +181,5 @@ def main():
             case _:
                 print("Digite uma opção válida. Tentando novamente...")
                 print()
+
+main()

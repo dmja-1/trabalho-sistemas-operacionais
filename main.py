@@ -48,9 +48,9 @@ class Processo:
         # tempo_chegada
         while True:
             try:
-                tempo_chegada = int(input("Digite o tempo de chegada: "))
-                if tempo_chegada < 0:
-                    print("Você deve digitar um valor inteiro igual ou maior que 0. Tentando novamente...")
+                tempo_chegada = int(input("Digite o tempo de chegada (min. 1): "))
+                if tempo_chegada < 1:
+                    print("Você deve digitar um valor inteiro maior que 0. Tentando novamente...")
                     print()
                 else:
                     break
@@ -61,6 +61,7 @@ class Processo:
         while True:
             try:
                 prioridade = int(input("Digite o valor de prioridade: "))
+                print()
                 if prioridade < 0:
                     print("Você deve digitar um valor inteiro igual ou maior que 0. Tentando novamente...")
                     print()
@@ -84,20 +85,62 @@ def FCFS(array):
     processos = copy.deepcopy(array)
     nao_atendidos = list(processos)
     tempo = 1
-    for processo in processos:
-        nao_atendidos.remove(processo)
-        while processo.tempo_restante > 0:
-            print(f"tempo[{tempo}]: processo[{processo.numero}] restante={processo.tempo_restante}")
-            for processo_pendente in nao_atendidos:
-                processo_pendente.tempo_espera += 1
-            tempo += 1
-            processo.tempo_restante -= 1
-    tempo_medio_espera = 0
-    quantidade_processos = 0
+    while tempo <= MAXIMO_TEMPO_EXECUCAO:
+        for processo in processos:
+            if tempo > MAXIMO_TEMPO_EXECUCAO:
+                break
+            nao_atendidos.remove(processo)
+            while processo.tempo_restante > 0 and tempo <= MAXIMO_TEMPO_EXECUCAO: 
+                print(f"tempo[{tempo}]: processo[{processo.numero}] restante={processo.tempo_restante}")
+                for processo_pendente in nao_atendidos:
+                    processo_pendente.tempo_espera += 1
+                tempo += 1
+                processo.tempo_restante -= 1
+        tempo_medio_espera = 0
+        quantidade_processos = 0
+        if len(nao_atendidos) == 0:
+            break
     for processo in processos:
         print(f"Processo[{processo.numero}]: tempo_espera={processo.tempo_espera}")
         tempo_medio_espera += processo.tempo_espera
         quantidade_processos += 1
+    print(f"Tempo médio de espera: {(tempo_medio_espera / quantidade_processos):.1f}")
+
+# Durante toda a função, foi aplicado a IA Gemini ostensivamente para gerar trechos. Estão marcadas as linhas
+def SJF(array, preemptivo):
+    processos = copy.deepcopy(array)
+    nao_atendidos = list(processos)
+    tempo = 1
+    processo_atual = None
+
+    while len(nao_atendidos) > 0 and tempo <= MAXIMO_TEMPO_EXECUCAO:
+        processos_disponiveis = [processo for processo in nao_atendidos if processo.tempo_chegada <= tempo] # gerada
+
+        if not processos_disponiveis:
+            tempo += 1
+            continue
+
+        if preemptivo or processo_atual is None or processo_atual.tempo_restante == 0: # gerada
+            processo_atual = None
+            for processo in processos_disponiveis:
+                if processo_atual is None or processo.tempo_restante < processo_atual.tempo_restante:
+                    processo_atual = processo
+        print(f"tempo[{tempo}]: processo[{processo_atual.numero}] restante={processo_atual.tempo_restante}")
+        processo_atual.tempo_restante -= 1
+
+        for processo_pendente in processos_disponiveis:
+            if processo_pendente != processo_atual:
+                processo_pendente.tempo_espera += 1
+        if processo_atual.tempo_restante == 0:
+            nao_atendidos.remove(processo_atual)
+            processo_atual = None
+
+        tempo += 1
+    tempo_medio_espera = 0
+    quantidade_processos = len(processos)
+    for processo in processos:
+        print(f"Processo[{processo.numero}]: tempo_espera={processo.tempo_espera}")
+        tempo_medio_espera += processo.tempo_espera
     print(f"Tempo médio de espera: {(tempo_medio_espera / quantidade_processos):.1f}")
 
 def alimentar_processos():
@@ -114,6 +157,7 @@ def alimentar_processos():
             break
         except ValueError:
             print("Digite um valor válido. Tentando novamente...")
+            print()
     match entrada:
         case 1:
             for num in range(qtd_processos):
@@ -125,6 +169,7 @@ def alimentar_processos():
                 lista_processos.append(processo)
         case _:
             print("Digite uma opção válida. Tentando novamente...")
+            print()
     return lista_processos
 
 def main():
@@ -155,11 +200,9 @@ def main():
             case 1:
                 FCFS(lista)
             case 2:
-                #TODO
-                pass
+                SJF(lista, True)
             case 3:
-                #TODO
-                pass
+                SJF(lista, False)
             case 4:
                 #TODO
                 pass
@@ -173,8 +216,7 @@ def main():
                 #TODO
                 pass
             case 8:
-                #TODO
-                pass
+                lista = alimentar_processos()
             case 9:
                 print("Saíndo do sistema...")
                 break
